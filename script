@@ -1,0 +1,212 @@
+(async function () {
+    document.getElementById('pin-start-button')?.remove();
+    document.getElementById('pin-file-input')?.remove();
+    document.getElementById('pin-status-box')?.remove();
+
+    const fileInput = document.createElement('input');
+    fileInput.id = 'pin-file-input';
+    fileInput.type = 'file';
+    fileInput.accept = '.txt';
+    fileInput.style.setProperty('display', 'none', 'important');
+
+    const startButton = document.createElement('button');
+    startButton.id = 'pin-start-button';
+    startButton.textContent = 'Начать ввод пин-кодов';
+
+    startButton.style.setProperty('position', 'fixed', 'important');
+    startButton.style.setProperty('top', '20px', 'important');
+    startButton.style.setProperty('right', '20px', 'important');
+    startButton.style.setProperty('z-index', '2147483647', 'important');
+    startButton.style.setProperty('display', 'block', 'important');
+    startButton.style.setProperty('visibility', 'visible', 'important');
+    startButton.style.setProperty('opacity', '1', 'important');
+    startButton.style.setProperty('padding', '15px 25px', 'important');
+    startButton.style.setProperty('background', '#4CAF50', 'important');
+    startButton.style.setProperty('color', 'white', 'important');
+    startButton.style.setProperty('border', 'none', 'important');
+    startButton.style.setProperty('border-radius', '5px', 'important');
+    startButton.style.setProperty('cursor', 'pointer', 'important');
+    startButton.style.setProperty('font-size', '16px', 'important');
+    startButton.style.setProperty('font-family', 'Arial', 'important');
+
+    const statusDiv = document.createElement('div');
+    statusDiv.id = 'pin-status-box';
+
+    statusDiv.style.setProperty('position', 'fixed', 'important');
+    statusDiv.style.setProperty('top', '80px', 'important');
+    statusDiv.style.setProperty('right', '20px', 'important');
+    statusDiv.style.setProperty('z-index', '2147483647', 'important');
+    statusDiv.style.setProperty('display', 'block', 'important');
+    statusDiv.style.setProperty('visibility', 'visible', 'important');
+    statusDiv.style.setProperty('opacity', '1', 'important');
+    statusDiv.style.setProperty('background', 'white', 'important');
+    statusDiv.style.setProperty('color', 'black', 'important');
+    statusDiv.style.setProperty('border', '2px solid #4CAF50', 'important');
+    statusDiv.style.setProperty('border-radius', '5px', 'important');
+    statusDiv.style.setProperty('padding', '15px', 'important');
+    statusDiv.style.setProperty('min-width', '300px', 'important');
+    statusDiv.style.setProperty('max-width', '500px', 'important');
+    statusDiv.style.setProperty('max-height', '80vh', 'important');
+    statusDiv.style.setProperty('overflow', 'auto', 'important');
+    statusDiv.style.setProperty('font-family', 'Arial', 'important');
+    statusDiv.style.setProperty('box-shadow', '0 2px 10px rgba(0,0,0,0.1)', 'important');
+
+    let isRunning = false;
+    let processedCount = 0;
+    let totalCount = 0;
+
+    function createRow(label, value = '') {
+        const div = document.createElement('div');
+        const span = document.createElement('span');
+
+        div.appendChild(document.createTextNode(label));
+        span.textContent = value;
+        div.appendChild(span);
+
+        return { div, span };
+    }
+
+    function addResult(resultBox, pin, message, isSuccess) {
+        const div = document.createElement('div');
+
+        div.style.setProperty('color', isSuccess ? 'green' : 'red', 'important');
+        div.textContent = `${isSuccess ? '✓' : '✗'} Пин ${pin}: ${message}`;
+
+        resultBox.appendChild(div);
+    }
+
+    startButton.onclick = () => {
+        if (isRunning) {
+            alert('Процесс уже запущен!');
+            return;
+        }
+
+        fileInput.value = '';
+        fileInput.click();
+    };
+
+    fileInput.onchange = async (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const text = await file.text();
+        const pins = text
+            .split(/\r?\n/)
+            .map(pin => pin.trim())
+            .filter(pin => pin.length > 0);
+
+        totalCount = pins.length;
+        processedCount = 0;
+        isRunning = true;
+
+        statusDiv.replaceChildren();
+
+        const title = document.createElement('h3');
+        title.textContent = 'Статус отправки пин-кодов:';
+
+        const totalRow = createRow('Всего пин-кодов: ', String(totalCount));
+        const processedRow = createRow('Обработано: ', '0');
+        const remainingRow = createRow('Осталось: ', String(totalCount));
+        const statusRow = createRow('Текущий статус: ', 'Запуск...');
+
+        const currentPinDiv = document.createElement('div');
+        currentPinDiv.style.setProperty('margin-top', '10px', 'important');
+        currentPinDiv.style.setProperty('font-weight', 'bold', 'important');
+
+        const resultBox = document.createElement('div');
+        resultBox.style.setProperty('margin-top', '10px', 'important');
+
+        const stopButton = document.createElement('button');
+        stopButton.textContent = 'Остановить';
+
+        stopButton.style.setProperty('margin-top', '10px', 'important');
+        stopButton.style.setProperty('padding', '5px 15px', 'important');
+        stopButton.style.setProperty('background', '#f44336', 'important');
+        stopButton.style.setProperty('color', 'white', 'important');
+        stopButton.style.setProperty('border', 'none', 'important');
+        stopButton.style.setProperty('border-radius', '3px', 'important');
+        stopButton.style.setProperty('cursor', 'pointer', 'important');
+
+        stopButton.onclick = () => {
+            isRunning = false;
+            statusRow.span.textContent = 'Остановлено пользователем';
+        };
+
+        statusDiv.append(
+            title,
+            totalRow.div,
+            processedRow.div,
+            remainingRow.div,
+            statusRow.div,
+            currentPinDiv,
+            resultBox,
+            stopButton
+        );
+
+        (document.body || document.documentElement).appendChild(statusDiv);
+
+        for (let i = 0; i < pins.length; i++) {
+            if (!isRunning) break;
+
+            const pin = pins[i];
+
+            currentPinDiv.textContent = `Текущий пин: ${pin}`;
+            statusRow.span.textContent = 'Отправка...';
+
+            try {
+                const response = await fetch('https://archeage.ru/dynamic/pin/?a=activate', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: `pin=${encodeURIComponent(pin)}`
+                });
+
+                const result = await response.text();
+
+                processedCount++;
+                processedRow.span.textContent = String(processedCount);
+                remainingRow.span.textContent = String(totalCount - processedCount);
+
+                const resultLower = result.toLowerCase();
+
+                if (
+                    resultLower.includes('success') ||
+                    resultLower.includes('успех') ||
+                    resultLower.includes('активирован')
+                ) {
+                    statusRow.span.textContent = 'Успешно отправлен';
+                    addResult(resultBox, pin, 'успешно отправлен', true);
+                } else {
+                    statusRow.span.textContent = 'Ошибка при отправке';
+                    addResult(resultBox, pin, `ошибка - ${result.substring(0, 100)}`, false);
+                }
+            } catch (error) {
+                processedCount++;
+                processedRow.span.textContent = String(processedCount);
+                remainingRow.span.textContent = String(totalCount - processedCount);
+
+                statusRow.span.textContent = 'Ошибка сети';
+                addResult(resultBox, pin, `ошибка сети - ${error.message}`, false);
+            }
+
+            if (i < pins.length - 1 && isRunning) {
+                statusRow.span.textContent = 'Ожидание 2 секунды...';
+                await new Promise(resolve => setTimeout(resolve, 2000));
+            }
+        }
+
+        if (isRunning) {
+            statusRow.span.textContent = 'Завершено!';
+            currentPinDiv.textContent = '';
+        }
+
+        isRunning = false;
+    };
+
+    (document.body || document.documentElement).appendChild(fileInput);
+    (document.body || document.documentElement).appendChild(startButton);
+
+    console.log('Скрипт активирован! Кнопка добавлена:', startButton);
+})();
